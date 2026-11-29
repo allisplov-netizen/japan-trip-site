@@ -27,3 +27,13 @@ self.addEventListener('fetch',event=>{
  if(url.hostname==='unpkg.com'&&url.pathname.startsWith('/leaflet@1.9.4/dist/images/')){event.respondWith(cacheFirst(CACHE,request));return;}
  if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com'){event.respondWith(cacheFirst(CACHE,request));}
 });
+// Phone notifications sent by the trip worker (Web Push). The payload is a small JSON message.
+self.addEventListener('push',event=>{
+ let data={};try{data=event.data?event.data.json():{};}catch(e){data={body:event.data?event.data.text():''};}
+ event.waitUntil(self.registration.showNotification(data.title||'План поездки',{body:data.body||'',tag:data.tag||undefined,icon:'./favicon.svg',data:{url:data.url||'./'}}));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const target=new URL(event.notification.data?.url||'./',self.registration.scope).href;
+ event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{const open=list.find(c=>c.url.startsWith(self.registration.scope));return open?open.focus():self.clients.openWindow(target);}));
+});
