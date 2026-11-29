@@ -1,5 +1,5 @@
 // Offline copy of the encrypted page and of map tiles already viewed. API calls are never intercepted.
-const CACHE='trip-pages-v2';
+const CACHE='trip-pages-v3';
 const TILES='trip-tiles-v1';
 const TILE_LIMIT=4000;
 const SHELL=['./','./index.html','./favicon.svg'];
@@ -19,7 +19,9 @@ self.addEventListener('fetch',event=>{
  const url=new URL(request.url);
  if(url.origin===self.location.origin){
   if(url.pathname.includes('/api/'))return;
-  const network=fetch(request).then(response=>store(CACHE,request,response));
+  // Pages are revalidated with the server every time, so a new version shows up on the next opening.
+  const page=request.mode==='navigate'||/\/(index\.html)?$/.test(url.pathname);
+  const network=fetch(page?new Request(request.url,{cache:'no-cache',credentials:'same-origin'}):request).then(response=>store(CACHE,request,response));
   event.respondWith(withTimeout(network,6000).catch(()=>caches.match(request,{ignoreSearch:true,cacheName:CACHE}).then(hit=>hit||caches.match('./index.html',{cacheName:CACHE})).then(hit=>hit||network)));
   return;
  }
